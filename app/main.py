@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +15,7 @@ from app.api.reviews.router import router as reviews_router
 from app.api.settings.router import router as settings_router
 from app.api.users.router import router as users_router
 from app.config import get_settings
+from app.database.main.mysql import get_engine
 from app.exception import (
     AppException,
     app_exception_handler,
@@ -20,13 +23,22 @@ from app.exception import (
     request_validation_exception_handler,
 )
 from app.log import configure_logging
+from app.models import Base
 
 configure_logging()
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    Base.metadata.create_all(bind=get_engine())
+    yield
+
+
 app = FastAPI(
     title=settings.app_name,
     debug=settings.debug,
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,

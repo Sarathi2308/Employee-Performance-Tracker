@@ -1,6 +1,7 @@
 from fastapi import HTTPException
 from pwdlib import PasswordHash
 from sqlalchemy.exc import IntegrityError
+
 from app.api.common import audit, validate_string_length
 from app.api.users.schema import (
     InitialAdminCreate,
@@ -9,10 +10,15 @@ from app.api.users.schema import (
     UserUpdate,
 )
 from app.models.user import User
-from app.utils.common_utils import CommonDependencies, CommonDependenciesHalf
+from app.utils.common_utils import (
+    CommonDependencies,
+    CommonDependenciesHalf,
+    RoleID,
+    set_user_role,
+)
 
 password_hash = PasswordHash.recommended()
-USER_ROLES = {"ADMIN", "MANAGER", "PROJECT_MANAGER", "EMPLOYEE"}
+USER_ROLES = {role.name for role in RoleID}
 USER_STATUSES = {"ACTIVE", "INACTIVE"}
 
 
@@ -52,7 +58,7 @@ class UsersService:
                 email=payload.email.lower(),
                 password_hash=password_hash.hash(payload.password),
                 full_name=payload.full_name,
-                role=payload.role,
+                role=set_user_role(payload.role),
                 employee_code=payload.employee_code,
                 department=payload.department,
                 job_title=payload.job_title,
@@ -89,6 +95,8 @@ class UsersService:
                 values.pop(key, None)
         if values.get("role") is not None and values["role"] not in USER_ROLES:
             raise HTTPException(status_code=422, detail="Invalid user role")
+        if values.get("role") is not None:
+            values["role"] = set_user_role(values["role"])
         if values.get("status") is not None and values["status"] not in USER_STATUSES:
             raise HTTPException(status_code=422, detail="Invalid user status")
         manager_id = values.get("manager_id")
@@ -169,7 +177,7 @@ class FirstUserService:
                     email=str(payload.email).lower(),
                     password_hash=password_hash.hash(payload.password),
                     full_name=payload.full_name,
-                    role="ADMIN",
+                    role=set_user_role(RoleID.ADMIN),
                     status="ACTIVE",
                 )
             except IntegrityError as exc:

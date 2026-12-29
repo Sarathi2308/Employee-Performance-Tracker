@@ -24,10 +24,14 @@ the database:
 
 ```powershell
 docker compose up -d mysql
-python -m app.bootstrap_db
-python -m app.bootstrap_admin
 uvicorn app.main:app --reload
 ```
+
+On startup, the API creates any missing tables in the configured MySQL database.
+The database itself must already exist. To create the initial administrator,
+run `python -m app.bootstrap_admin` in a second terminal after the API has
+started. Alternatively, `python -m app.bootstrap_db` creates the tables without
+starting the API. Neither method alters existing tables.
 
 The API is available at `http://127.0.0.1:8000`; OpenAPI documentation is at
 `http://127.0.0.1:8000/docs`. The health check is `GET /api/v1/health`.
@@ -59,7 +63,8 @@ administrator setup, endpoints require `Authorization: Bearer <access_token>`.
   `POST /users/first-admin`. The first-admin route is public, only works while
   the user table is empty, and always creates an `ADMIN`; later user creation,
   role changes, and deactivation are administrator-only. Roles: `ADMIN`,
-  `MANAGER`, `PROJECT_MANAGER`, `EMPLOYEE`.
+  `MANAGER`, `PROJECT_MANAGER`, `EMPLOYEE`. The shared `RoleID` enum assigns
+  IDs 1–4 in that order; API and database role values remain the role names.
 - **Projects:** `GET/POST /projects`, `GET/PUT /projects/{project_id}`,
   `GET/POST /projects/{project_id}/members`,
   `DELETE /projects/{project_id}/members/{employee_id}`
@@ -88,7 +93,6 @@ Protected endpoints require `Authorization: Bearer <access_token>`. Review ratin
 use `DELIVERY`, `PROBLEM_SOLVING`, `COLLABORATION`, and `IMPACT`, each scored 1–5.
 The overall score is calculated by the API when the review is submitted.
 
-For a new local database, `python -m app.bootstrap_db` creates the tables. It does
-not alter existing tables. Before upgrading an existing Beacon database, back it
-up and apply [`migrations/001_profeed_workflow.sql`](./migrations/001_profeed_workflow.sql)
-once; it converts the former roles array to one role and adds the ProFeed fields.
+Before upgrading an existing Beacon database, back it up and apply
+[`migrations/001_profeed_workflow.sql`](./migrations/001_profeed_workflow.sql)
+once; it converts the former roles array to one  and adds the ProFeed fields.

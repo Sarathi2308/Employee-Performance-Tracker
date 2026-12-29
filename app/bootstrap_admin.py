@@ -4,6 +4,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.database.main.mysql import get_session_factory
 from app.models.user import User
+from app.utils.common_utils import RoleID, set_user_role
 
 
 def main() -> None:
@@ -21,7 +22,7 @@ def main() -> None:
         admin = User(
             email=email,
             full_name=full_name,
-            role="ADMIN",
+            role=set_user_role(RoleID.ADMIN),
             status="ACTIVE",
             password_hash=PasswordHash.recommended().hash(password),
         )
