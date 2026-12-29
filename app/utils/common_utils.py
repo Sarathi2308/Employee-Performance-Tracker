@@ -1,3 +1,4 @@
+from enum import IntEnum
 from typing import Annotated, Any, Generic, TypeVar
 
 from fastapi import Depends, HTTPException
@@ -10,6 +11,24 @@ from app.database.main.mysql import get_db
 from app.models.user import User
 
 DataT = TypeVar("DataT")
+
+
+class RoleID(IntEnum):
+    ADMIN = 1
+    MANAGER = 2
+    PROJECT_MANAGER = 3
+    EMPLOYEE = 4
+
+
+def set_user_role(role: RoleID | str | None = None) -> str:
+    if role is None:
+        return RoleID.EMPLOYEE.name
+    if isinstance(role, str):
+        try:
+            role = RoleID[role]
+        except KeyError as exc:
+            raise ValueError(f"Unknown user role: {role}") from exc
+    return role.name
 
 
 class CustomModel(BaseModel):
